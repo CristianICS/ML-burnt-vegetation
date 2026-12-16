@@ -2,9 +2,22 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17297183.svg)](https://doi.org/10.5281/zenodo.17297183)
 
-The presented framework integrates **Landsat multispectral imagery**, **topographic and edaphic variables**, and **machine-learning classifiers** (Random Forest and Support Vector Machines) to classify forest vegetation and its associated burned-shrub states across Aragón, Spain.
+The presented framework integrates remotely-sensed **multispectral imagery**, **topographic and edaphic variables**, and **machine-learning classifiers** (Random Forest and Support Vector Machines) to classify forest vegetation and its associated burned-shrub states across Aragón, Spain.
 
-All pipelines are fully reproducible and have been published on [Zenodo](https://doi.org/10.5281/zenodo.17123378).
+All pipelines are fully reproducible and have been published in the following scientific paper:
+
+```bibtex
+@article{
+  title = {Machine {{Learning Approaches}} for {{Temporal Classification}} of {{Forest}} and {{Shrub Cover}} in {{Burned Landscapes}} in {{Mediterranean Ecosystems}}},
+  author = {Iranzo, Cristian and {P{\'e}rez-Cabello}, Fernando and Borini Alves, Daniel},
+  year = 2026,
+  journal = {PFG -- Journal of Photogrammetry, Remote Sensing and Geoinformation Science},
+  volume = {94},
+  number = {5},
+  pages = {683--709},
+  doi = {10.1007/s41064-026-00415-9}
+}
+```
 
 ## Features
 

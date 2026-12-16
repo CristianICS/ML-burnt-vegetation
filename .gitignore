@@ -26,5 +26,4 @@ results/tile_extracted_values_v0/
 results/dataset.gpkg
 results/dataset_geo.gpkg
 results/dataset_geo_v0.gpkg
-Python/__pycache__/
-Python/utils/__pycache__
+__pycache__/

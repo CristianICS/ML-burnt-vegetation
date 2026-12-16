@@ -1,4 +1,5 @@
 from collections import Counter
+from tkinter import Y
 from typing import Union, List, Dict, Any
 from pathlib import Path
 
@@ -110,6 +111,8 @@ class Dataset:
                 dataset.columns.str.endswith("summerlong")
                 | dataset.columns.isin(global_pred)
             )
+        else:
+            raise ValueError("Invalid model type.")
 
         # Replace negative nodata-like values with 0 in predictors
         dataset.loc[:, pred_vars] = dataset.loc[:, pred_vars].where(
@@ -154,7 +157,9 @@ class Dataset:
                 [summerlong_pcas, global_pcas, self.matrix],
                 axis=1
             )
+
         self.matrix = pcas_df
+
 
     @staticmethod
     def bg_undersampling(df):
@@ -195,6 +200,7 @@ class Dataset:
         )
         return dataset
 
+
     def drop_outliers(self, df):
         """
         Remove obvious outliers likely caused by water, snow, clouds, or 
@@ -220,6 +226,7 @@ class Dataset:
         
         return target
 
+
     def ndvi(self, df, suffix):
         """
         Compute NDVI for the given seasonal suffix ('spring' or 'summer').
@@ -228,6 +235,7 @@ class Dataset:
         numerator = df[f"nir_{suffix}"] - df[f"red_{suffix}"]
         denominator = df[f"nir_{suffix}"] + df[f"red_{suffix}"]
         return numerator / denominator
+
 
     def pca_reduction(self, suffix, columns=None):
         """
@@ -256,6 +264,7 @@ class Dataset:
         pca_cols = [f"PC{i}_{suffix}" for i in range(1, pca.n_components_ + 1)]
 
         return pd.DataFrame(pca_np, columns=pca_cols, index=self.matrix.index)
+
 
     def define_predictor_groups_summer_long(self):
         """
@@ -329,6 +338,7 @@ class Dataset:
         pred_dict["vif_global_2"] = pred_dict["vif_global_1"]
 
         self.predictor_sets = pred_dict
+
 
     def define_predictor_groups_spring_summer(self):
         """
@@ -410,11 +420,13 @@ class Dataset:
 
         self.predictor_sets = pred_dict
 
+
     def get_predictor_groups(self, version):
         """Return predictor set keys that belong to the requested version."""
         if not isinstance(version, str):
             version = str(version)
         return [k for k in self.predictor_sets.keys() if k.endswith(version)]
+
 
     def split(self, pred_id: str, label_col: str = "code_v1_reclass"):
         """
@@ -433,13 +445,17 @@ class Dataset:
             for x in v if isinstance(v, list)
         ]
 
+        if "id" not in self.matrix.columns.to_list():
+            raise ValueError("No ID column inside the matrix wiht predictors.")
+
         X = self.matrix[target_cols]
         y = self.matrix[label_col]
+        ids = self.matrix["id"]
 
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y, stratify=y, random_state=327, test_size=0.3
+        train_test_split_arrays = train_test_split(
+            X, y, ids, stratify=y, random_state=327, test_size=0.3
         )
-        return X_train, X_test, y_train, y_test
+        return train_test_split_arrays
 
 
 class Pipeline:
@@ -880,10 +896,12 @@ def loop_training(dataset: Dataset, pred_id, cm_list, stats_list, grid_list):
       - Run GridSearchCV on the chosen model.
       - Evaluate on the test set and collect metrics and best params.
     """
-    X_train, X_test, y_train, y_test = dataset.split(
+    split_arrays = dataset.split(
         pred_id,
         "code_v1_reclass"
     )
+    X_train, X_test, y_train, y_test, id_train, id_test = split_arrays
+
     pred_vars = dataset.predictor_sets[pred_id]
 
     # Oversampling (data augmentation) strategies
@@ -939,6 +957,7 @@ def loop_training(dataset: Dataset, pred_id, cm_list, stats_list, grid_list):
                 grid_list.append(grid_dict)
 
     return (cm_list, stats_list, grid_list)
+
 
 def search_grid(
         lst: Union[List[Dict], pd.DataFrame],
@@ -1047,7 +1066,10 @@ def load_stats(
     folder_name: str,
     logs_folder: Path,
     all_stats: bool = False
-) -> tuple[pd.DataFrame, List[Dict[str, Any]], Dict[str, Any]]:
+) -> Union[
+    list[dict],
+    tuple[pd.DataFrame, List[Dict[str, Any]], Dict[str, Any]]
+]:
     """
     Read grid search stats, confusion matrices, and find the best model
     for a given result's prefix.
@@ -1128,12 +1150,14 @@ def load_stats(
     else:
         return gridcv_best_stats, cm_stats, best_model
 
+
 def retrieve_model(
     logs_dir,
     log_folder_name,
     labels_path,
     label_codes_path,
     model_type: str,
+    return_ids: bool = False,
     **kwargs
 ):
     """
@@ -1152,6 +1176,8 @@ def retrieve_model(
         The path to the dataset containing the labels for the reference data.
     model_type : str
         One of the model types available: 'summer_long' or 'spring_summer'
+    return_ids: bool
+        Set to True if the dataset IDs must be returned.
 
     **kwargs
         Identifier key-value pairs used for matching or filtering.
@@ -1170,14 +1196,18 @@ def retrieve_model(
         model_stats,
         **kwargs
     )
+    
     dataset_v = model_params["dataset"]
     predictor_id = f'{model_params["pred_id"]}_{dataset_v}'
 
     dataset = Dataset(labels_path, label_codes_path, dataset_v, model_type)
-    X_train, X_test, y_train, y_test = dataset.split(
+
+    split_arrays = dataset.split(
         predictor_id,
         "code_v1_reclass"
     )
+    X_train, X_test, y_train, y_test, id_train, id_test = split_arrays
+    
     pred_vars = dataset.predictor_sets[predictor_id]
     # Construct the preprocessing pipeline
     da, du = model_params["pipe"].split("_")
@@ -1200,4 +1230,17 @@ def retrieve_model(
     model.add_params(model_params["best_params"])
     pipe.add_model(model.get_clf())
     pipe.imb_pipe.fit(X_train, y_train)
-    return (model, pipe, pred_vars_list, model_params, X_train, X_test)
+
+    if return_ids:
+        return (
+            model,
+            pipe,
+            pred_vars_list,
+            model_params,
+            X_train,
+            X_test,
+            y_test,
+            id_test
+        )
+    else:
+        return (model, pipe, pred_vars_list, model_params, X_train, X_test)

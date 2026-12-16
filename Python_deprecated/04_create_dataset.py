@@ -240,6 +240,7 @@ dataset = extract_global(
 # -----------------------------------------------------------------------------
 # Save final dataset
 # -----------------------------------------------------------------------------
+dataset["id"] = list(range(0, dataset.shape[0]))
 
 dataset_output.parent.mkdir(parents=True, exist_ok=True)
 dataset.to_file(dataset_output, index=False, driver="GPKG")
