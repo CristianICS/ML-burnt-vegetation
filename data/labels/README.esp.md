@@ -3,8 +3,8 @@
 La base de datos `labels.gpkg` contiene las etiquetas utilizadas en la clasificación. Incluye varias tablas:
 
 - `manually_digitized`: etiquetas digitalizadas de forma manual (EPSG:4326).
-- `bare_ground`: etiquetas sobre suelo desnudo (EPSG:25830).
-- `bare_ground_siose`: etiquetas de suelo desnudo extraídas del SIOSE (EPSG:)
+- `bare_ground_manually`: etiquetas sobre suelo desnudo revisadas manualmente (EPSG:25830).
+- `bare_ground_siose`: etiquetas de suelo desnudo extraídas del SIOSE (EPSG:25830).
 
 ## Digitalización manual
 
@@ -88,7 +88,11 @@ La nueva reclasificación disminuye el número de clases y aumenta la frecuencia
 
 ## Suelo desnudo
 
-La tabla `bare_ground` contiene las coordenadas con etiquetas de suelo desnudo, digitalizadas manualmente sobre la imagen del PNOA 2018 (se utilizaron códigos automáticos para generar el primer set de etiquetas, `python/extract_soil.py` y `python/03_filter_soil.py`). La columna "class" incluye información sobre el tipo de suelo:
+La tabla `bare_ground_manually` contiene las coordenadas con etiquetas de suelo desnudo, digitalizadas manualmente sobre la imagen del PNOA 2018.
+
+Contiene la columna "NDVI" con el valor de NDVI obtenido de la mediana de junio y julio del año 2018. Se calcula en Google Earth Engine con las escenas Landsat 5, 7 y 8 (Collection 2, nivel 2) con `utils.add_ndvi`. Un punto no tiene valor (no hay ningún píxel despejado en junio y julio de 2018). `python/00_bare_ground.py` filtra los puntos de suelo desnudo del SIOSE con el rango de NDVI que contiene el 90 % central de estos puntos (percentiles 5 y 95: 0,050 a 0,267; constante `NDVI_COVERAGE`).
+
+La columna "class" incluye información sobre el tipo de suelo:
 
 | Class | Etiqueta |
 | ----- | -------- |
@@ -102,14 +106,13 @@ La tabla `bare_ground` contiene las coordenadas con etiquetas de suelo desnudo, 
 
 ### SIOSE
 
-La tabla `bare_ground_siose` contiene las ubicaciones de suelo desnudo extraídas de forma automática a partir de los productos de 2005, 2009, 2011 y 2014 (columna "year").
+La tabla `bare_ground_siose` contiene las ubicaciones de suelo desnudo extraídas de forma automática a partir de los productos de 2005, 2009, 2011 y 2014 (reflejados en la columna "year"). Se obtienen con el código `python/00_bare_ground.py`.
 
-Incluye 47200 registros con el código "codiige":
+Incluye 7284 registros, divididos en dos códigos "codiige":
 
 | CODIIGE | Descripción |
 | ------- | ----------- |
 | 352 | Roquedo |
-| 353 | Temporalmente desarbolado por incendios |
 | 354 | Suelo desnudo |
 
 ## Referencias
