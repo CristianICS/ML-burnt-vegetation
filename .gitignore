@@ -1,12 +1,10 @@
 bib/
 data/fires.gpkg
-data/labels/ifn/
-data/labels/ifn2_labels.gpkg
-data/labels/ifn3_labels.gpkg
-data/labels/ifn4_labels.gpkg
-data/labels/label_ifn_codes.csv
-data/labels/README.txt
-data/labels/ground_points_db_v0.gpkg
+data/ifn/coordinates
+data/ifn/ifn2
+data/ifn/ifn3
+data/ifn/ifn4
+data/ifn/label_ifn_codes.csv
 data/lucas/
 data/models/
 data/predictor_variables/
@@ -26,4 +24,8 @@ results/tile_extracted_values_v0/
 results/dataset.gpkg
 results/dataset_geo.gpkg
 results/dataset_geo_v0.gpkg
+results/training_dataset.gpkg
 __pycache__/
+# Private NFI labels and their NDVI, with the official plot coordinates
+data/ifn/nfi_plots.csv
+data/ifn/nfi_ndvi.csv
