@@ -81,9 +81,11 @@ También existe información de la altura del matorral, medida en decímetros en
 
 ## Homogenización
 
-En primer lugar, es necesario definir cómo se relacionan las parcelas revisitadas durante los tres inventarios. Los inventarios 3 y 4 incluyen nuevas parcelas, que no están en el IFN2, pero también parcelas revisitadas (la mayoría). Esta últimas pueden haberse inventariado en la misma posición del IFN2, pero también existe la posibilidad de que se no se haya encontrado la posición o el centro de parcela del IFN2 y se haya vuelto a replantear. En los dos casos, las coordenadas y el número de estadillo coinciden, por lo que se utiliza la subclase `3C`, que tiene un mayor número de registros y permitirá conocer con exactitud la localización del estadillo en el IFN2.
+En primer lugar, es necesario definir cómo se relacionan las parcelas revisitadas durante los tres inventarios. Los inventarios 3 y 4 incluyen nuevas parcelas, que no están en el IFN2, pero también parcelas revisitadas (la mayoría). Esta últimas pueden haberse inventariado en la misma posición del IFN2, pero también existe la posibilidad de que se no se haya encontrado la posición o el centro de parcela del IFN2 y se haya vuelto a replantear. En los dos casos el número de estadillo coincide, aunque la localización sea distinta.
 
-Las coordenadas oficiales se han obtenido solamente para los estadillos del IFN4, por lo que debe de asegurarse que estos estadillos coincidan con la localización de los del IFN2 para que puedan localizarse con precisión.
+Las coordenadas oficiales se han obtenido solamente para los estadillos del IFN4, por lo que debe de asegurarse que los estadillos del IFN2 e IFN3 coincidan con esa localización.
+
+Las parcelas que cambiaron de lugar tienen dos registros en el IFN3: `3C` (localización del IFN2) y `3E` (nueva localización). Se utiliza `3E`, ya que es la que se volvió a visitar en el IFN4: en las 94 parcelas en las que ambos registros tienen una especie principal distinta, el IFN4 coincide con `3E` en 77 y con `3C` en 8.
 
 Por lo tanto, se seleccionan los siguientes estadillos:
 
@@ -91,7 +93,10 @@ Por lo tanto, se seleccionan los siguientes estadillos:
 - parcelas levantadas por primera vez en el IFN3 y 4 (`Cla` de tipo `N`);
 - parcelas levantadas en el IFN-2/3 que han vuelto a apearse (`Cla` de tipo `A`) y una subclase:
     - 1 bien localizada
-    - 3C levantada en el punto donde se encuentra el rejón del IFN anterior
+    - 3E levantada en el nuevo emplazamiento del IFN3 (solo en el IFN3)
+    - 4, 4C y 6C replanteadas en el IFN3 por no localizarse el rejón del IFN2, solamente si el IFN4 las encontró después (`A1` en el IFN4)
+
+Esta selección no garantiza por sí sola que todas las parcelas del IFN2 e IFN3 estén en las coordenadas oficiales: se conservan también las que el IFN4 no volvió a localizar, y las del IFN2 que cambiaron de lugar en el IFN3.
 
 También se descartan las parcelas con un año fuera del periodo de cada inventario (1990-1995 en el IFN2, 1997-2007 en el IFN3 y 2008-2024 en el IFN4) y las que no tienen coordenadas oficiales. Las parcelas sin especies arbóreas se conservan, con los campos de especie vacíos.
 

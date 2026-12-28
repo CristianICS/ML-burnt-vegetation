@@ -175,15 +175,23 @@ class IfnAccess(Inventory):
 
     YEARS = {3: (1997, 2007), 4: (2008, 2024)}
 
-    # New plots, and revisited plots whose IFN2 location was found. A plot
-    # can have several subclasses, so every table needs this filter for
-    # PLOT_ID to be unique.
-    PLOT_FILTER = "Cla = 'N' OR (Cla = 'A' AND Subclase IN ('1', '3C'))"
+    # Revisited plots whose previous location was found.
+    FOUND_FILTER = "Cla = 'A' AND Subclase = '1'"
+
+    # A plot can have several subclasses, so every table needs this filter
+    # for PLOT_ID to be unique.
+    PLOT_FILTER = f"Cla = 'N' OR ({FOUND_FILTER})"
 
     def __init__(self, folder: Path, number: int):
         super().__init__(folder, number, ACCESS_TABLES, self.YEARS[number])
 
-    def read(self, table: str, columns: list[str]) -> pd.DataFrame:
+    def read(
+        self, table: str, columns: list[str], where: str | None = None
+    ) -> pd.DataFrame:
+        """Read and filter a table.
+        
+        Filtered by ``PLOT_FILTER`` unless ``where`` is set.
+        """
         paths = sorted(
             path for path in self.folder.glob("**/Ifn*")
             if path.suffix.lower() in {".mdb", ".accdb"}
@@ -195,12 +203,21 @@ class IfnAccess(Inventory):
         stored = [name for name in columns if name != "Provincia"]
         return pd.concat(
             [
-                read_access(path, table, stored, self.PLOT_FILTER)
+                read_access(path, table, stored, where or self.PLOT_FILTER)
                 .assign(Provincia=self._province_code(path))
                 for path in paths
             ],
             ignore_index=True,
         )
+
+    def plot_ids(self, where: str) -> pd.MultiIndex:
+        """Return the ``PLOT_ID`` of the plots that meet a WHERE clause."""
+        table, schema = self.tables["plots"]
+        schema = {name: schema[name] for name in PLOT_ID}
+        raw = self.read(
+            table, [column.source for column in schema.values()], where
+        )
+        return pd.MultiIndex.from_frame(harmonize(raw, schema))
 
     @staticmethod
     def _province_code(path: Path) -> int:
@@ -233,3 +250,42 @@ class IfnAccess(Inventory):
                 validate="1:1",
             )
         )
+
+
+class Ifn3(IfnAccess):
+    """Third inventory, limited to the locations that IFN4 could revisit.
+
+    The official coordinates are those of IFN4. Plots that moved have two
+    records in IFN3, and IFN4 revisited the new location (``3E``) instead
+    of the IFN2 one (``3C``). Plots that were set up again, because their
+    IFN2 location was not found, are only kept if IFN4 found them.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Folder with the IFN3 databases.
+    ifn4 : IfnAccess
+        Fourth inventory, used to check the plots that were set up again.
+    """
+
+    RESET_FILTER = "Cla = 'A' AND Subclase IN ('4', '4C', '6C')"
+    PLOT_FILTER = (
+        f"{IfnAccess.PLOT_FILTER} OR (Cla = 'A' AND Subclase = '3E') "
+        f"OR ({RESET_FILTER})"
+    )
+
+    def __init__(self, folder: Path, ifn4: IfnAccess):
+        super().__init__(folder, 3)
+        self.ifn4 = ifn4
+
+    def plots(self) -> pd.DataFrame:
+        plots = super().plots()
+        index = pd.MultiIndex.from_frame(plots[PLOT_ID])
+        reset = index.isin(self.plot_ids(self.RESET_FILTER))
+        found = index.isin(self.ifn4.plot_ids(self.ifn4.FOUND_FILTER))
+        logger.info(
+            "IFN3: %d of %d plots set up again were found by IFN4",
+            (reset & found).sum(),
+            reset.sum(),
+        )
+        return plots[~reset | found]

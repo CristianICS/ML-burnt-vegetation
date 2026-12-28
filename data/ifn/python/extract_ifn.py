@@ -11,7 +11,7 @@ import logging
 
 import pandas as pd
 
-from ifn import Ifn2, IfnAccess, Inventory
+from ifn import Ifn2, Ifn3, IfnAccess, Inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 COORDINATES_PATH = ROOT / "coordinates" / "IFN4_crs_oficial.csv"
@@ -20,7 +20,12 @@ COORDINATES_PATH = ROOT / "coordinates" / "IFN4_crs_oficial.csv"
 def open_inventory(number: int) -> Inventory:
     """Return the inventory stored in its default folder."""
     folder = ROOT / f"ifn{number}"
-    return Ifn2(folder) if number == 2 else IfnAccess(folder, number)
+    if number == 2:
+        return Ifn2(folder)
+    if number == 3:
+        # IFN4 decides which of the plots set up again in IFN3 are kept.
+        return Ifn3(folder, ifn4=open_inventory(4))
+    return IfnAccess(folder, number)
 
 
 def main() -> None:
