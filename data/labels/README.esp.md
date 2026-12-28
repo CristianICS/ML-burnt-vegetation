@@ -12,11 +12,11 @@ Las etiquetas resultado del proceso de digitalización manual se guardan en `dig
 
 Los códigos de las especies se detallan en la tabla `label_codes.csv`, que contiene las siguientes columnas:
 
-- `cod_v1`: código del primer set de datos (Andrea Acosta)
-- `cod_v1_reclass`: código de la primera reclasificación.
-- `cod_ifn`: código de vegetación del Inventario Forestal Nacional que más se ajusta a la etiqueta `cod_v1`.
+- `code` / `shrub_code`: código del primer set de datos (Andrea Acosta)
+- `code_rc` / `shrub_code_rc`: código reclasificado.
+- `code_ifn`: código de vegetación del Inventario Forestal Nacional que más se ajusta a la etiqueta `code`.
 
-Los códigos asociados a las especies de matorral en la columna `cod_ifn` son los mismos que los de la especie arbórea dominante. Se codifican de esta manera para poder añadir las etiquetas en función del tipo de estadillo (arbóreo o de matorral).
+Los códigos asociados a las especies de matorral en la columna `code_ifn` son los mismos que los de la especie arbórea dominante. Se codifican de esta manera para poder añadir las etiquetas en función del tipo de estadillo (arbóreo o de matorral).
 
 ### Metodología de digitalización
 
@@ -74,15 +74,12 @@ Las primeras clasificaciones realizadas tenían un error de comisión elevado en
 Por este motivo, se decidió realizar una reclasificación para aumentar el número de etiquetas creando macroclases. Las etiquetas reclasificadas se guardan en la columna 'veg_class_rc'.
 
 
-: Tabla 3. Representación de las nuevas clases junto con las especies que la forman y sus códigos (entre paréntesis).
+: Tabla 3. Representación de las nuevas clases junto con las especies que la forman y sus códigos (entre paréntesis). Se muestran las clases de vegetación forestal, realizando la misma agrupación para las clases de matorral.
   
-| Nueva clase | Especie 1 | Especie 2 |
+| Nueva clase | Especies |
 | ----------- | --------- | --------- |
-| *Pinus nigra* (2) | *Pinus nigra* (2) | *Pinus pinaster* (3) |
-| *Quercus g. cerrioides* (6) | *Quercus faginea* (6) | *Fagus sylvatica* (8) |  
-| *Quercus ilex* (7) | *Quercus ilex* (7) | *Juniperus thurifera* (9) |
-| Matorral Pino mediterráneo (11) | Matorral *P.halepensis* (11) | Matorral *P.nigra* (12) |  
-| Matorral *Quercus* g. cerrioides (16) | Matorral *Q.faginea* (16) | Matorral *F.sylvatica* (18) |
+| *Quercus g. cerrioides* (6) | *Quercus faginea* (6), *Fagus sylvatica* (8), *Quercus pubescens* (10) |  
+| *Quercus ilex* (7) | *Quercus ilex* (7), *Juniperus thurifera* (9) |
 
 La nueva reclasificación disminuye el número de clases y aumenta la frecuencia de cada una de ellas (e.g. Quercus grupo cerroides) respecto a las clases originales que las componen (e.g. *Quercus faginea* y *Fagus sylvatica*).
 
