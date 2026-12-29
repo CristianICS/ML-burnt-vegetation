@@ -5,14 +5,14 @@ data/ifn/coordinates
 data/ifn/ifn2
 data/ifn/ifn3
 data/ifn/ifn4
-data/ifn/label_ifn_codes.csv
-# Private NFI labels and their NDVI, with the official plot coordinates
-data/ifn/nfi_plots.csv
-data/ifn/nfi_ndvi.csv
-
+data/ifn/*.csv
 data/lucas/
 data/models/
-data/predictor_variables/
+data/predictor_variables/geologia/geologia*
+!data/predictor_variables/geologia/geologia.tif
+!data/predictor_variables/geologia/geologia_codes.csv
+data/predictor_variables/geologia/README.html
+data/predictor_variables/geologia/README.pdf
 data/siose/
 Notebooks/
 papers/
