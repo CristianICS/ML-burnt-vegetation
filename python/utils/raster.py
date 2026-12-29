@@ -1,10 +1,12 @@
-"""In-memory raster returned by every tiled service."""
+"""Rasters in memory, from the tiled services, and rasters on disk."""
 from dataclasses import dataclass
+from pathlib import Path
 
 from affine import Affine
 from rasterio.transform import rowcol
 import geopandas as gpd
 import numpy as np
+import rasterio
 
 
 @dataclass
@@ -101,10 +103,61 @@ class RasterTile:
         """
         rows, cols = np.nonzero(mask)
         # affine accepts coordinate arrays, but its overloads type only floats.
-        xs, ys = self.transform @ (cols + 0.5, rows + 0.5)  # type: ignore[operator]
+        xs, ys = self.transform @ (cols + 0.5, rows + 0.5)
         values = self.array[rows, cols]
         return gpd.GeoDataFrame(
             dict(zip(self.band_names, values.T)),
             geometry=gpd.points_from_xy(xs, ys),
             crs=crs,
         )
+
+
+def sample_raster(
+    pnts: gpd.GeoDataFrame,
+    path: str | Path,
+    band_name: str,
+    col_name: str
+) -> gpd.GeoDataFrame:
+    """Add a band of a raster on disk as a column at each point.
+
+    Only the blocks under the points are read, so the raster can be much
+    larger than the memory available.
+
+    Parameters
+    ----------
+    pnts : geopandas.GeoDataFrame
+        Point geometries, in any CRS.
+    path : str or pathlib.Path
+        Raster to sample.
+    band_name : str
+        Name of the band to retrieve. Ignored if the raster has no band
+        names, in which case the first band is used.
+    col_name : str
+        Name of the new column.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        Copy of ``pnts`` with the column ``col_name``, as float. Points
+        outside the raster or on nodata cells are NaN.
+
+    Raises
+    ------
+    ValueError
+        If the raster has band names and ``band_name`` is not one of them.
+    """
+    with rasterio.open(path) as src:
+        names = src.descriptions
+        if band_name in names:
+            band = names.index(band_name) + 1
+        elif not any(names):
+            band = 1
+        else:
+            raise ValueError(f"Band {band_name!r} not in {path}: {names}")
+
+        xy = pnts.to_crs(src.crs).get_coordinates().to_numpy()
+        values = np.ma.stack(list(src.sample(xy, indexes=band, masked=True)))
+
+    return pnts.assign(
+        **{col_name: values[:, 0].astype(float).filled(np.nan)}
+    )

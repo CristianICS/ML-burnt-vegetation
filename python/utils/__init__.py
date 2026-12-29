@@ -4,10 +4,12 @@ from .http import make_session
 from .illumination import add_sun_geometry, illumination
 from .landsat import NDVIService, add_ndvi
 from .points import thin_by_distance
-from .raster import RasterTile
+from .raster import RasterTile, sample_raster
+from .reflectance import seasonal_reflectance
 from .services import TiledService
 from .siose import BARE_SOIL, YEARS, SioseService
 from .tiles import Grid, assign_points_to_tiles, create_tiles
+from .plots import dotplot_figure
 
 __all__ = [
     "BARE_SOIL",
@@ -25,7 +27,10 @@ __all__ = [
     "extract_dem_values",
     "illumination",
     "make_session",
+    "sample_raster",
+    "seasonal_reflectance",
     "thin_by_distance",
+    "dotplot_figure"
 ]
 
 __version__ = "0.1.0"

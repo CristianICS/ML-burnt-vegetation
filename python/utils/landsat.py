@@ -126,6 +126,59 @@ def add_ndvi(pnts, max_workers=4, project=GEE_PROJECT):
     return pnts.assign(NDVI=ndvi)
 
 
+def sample_ndvi(pnts, year="year", batch=4000, project=GEE_PROJECT):
+    """Sample the summer NDVI of each point's year, pixel by pixel.
+
+    `add_ndvi` downloads the composite around the points, which suits dense
+    points. This asks Earth Engine only for the pixels under the points, which
+    suits points scattered over a large area and many years. Both read the
+    same composite on the same grid.
+
+    Parameters
+    ----------
+    pnts : geopandas.GeoDataFrame
+        Point geometries, in any CRS.
+    year : str, default "year"
+        Integer column with the year of the composite of each point.
+    batch : int, default 4000
+        Points per request. Earth Engine returns at most 5000 features.
+    project : str, default GEE_PROJECT
+        Google Cloud project used to initialize Earth Engine.
+
+    Returns
+    -------
+    numpy.ndarray
+        NDVI of each point, in the row order of ``pnts``. NaN where no scene
+        of the year has a clear pixel.
+    """
+    ee.Initialize(project=project)
+    crs = f"EPSG:{NDVIService.crs}"
+    pts = pnts.to_crs(NDVIService.crs)
+    xs, ys = pts.geometry.x.to_numpy(), pts.geometry.y.to_numpy()
+    years = pnts[year].to_numpy()
+    # The cell corners of `NDVIService.grid`, so that the pixels are the same.
+    transform = [30, 0, 15, 0, -30, 15]
+    ndvi = np.full(len(pnts), np.nan)
+    for value in np.unique(years):
+        image = ndvi_composite(int(value))
+        positions = np.flatnonzero(years == value)
+        for start in range(0, len(positions), batch):
+            chunk = positions[start:start + batch]
+            features = ee.FeatureCollection([
+                ee.Feature(ee.Geometry.Point([xs[i], ys[i]], crs),
+                           {"pos": int(i)})
+                for i in chunk
+            ])
+            sampled = image.reduceRegions(
+                features, ee.Reducer.first(), crs=crs, crsTransform=transform
+            ).getInfo()["features"]
+            for feature in sampled:
+                props = feature["properties"]
+                ndvi[props["pos"]] = props.get("first", np.nan)
+    ndvi[ndvi == NODATA] = np.nan
+    return ndvi
+
+
 class NDVIService(TiledService):
     """Summer NDVI of one year, computed by Earth Engine on request.
 
