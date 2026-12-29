@@ -1,3 +1,4 @@
+.plans/
 bib/
 data/fires.gpkg
 data/ifn/coordinates
@@ -5,27 +6,27 @@ data/ifn/ifn2
 data/ifn/ifn3
 data/ifn/ifn4
 data/ifn/label_ifn_codes.csv
+# Private NFI labels and their NDVI, with the official plot coordinates
+data/ifn/nfi_plots.csv
+data/ifn/nfi_ndvi.csv
+
 data/lucas/
 data/models/
 data/predictor_variables/
 data/siose/
-Notebooks/check_borini_tile_erros.ipynb
-Notebooks/fix_borini_tile_errors.ipynb
-Notebooks/inspect_ifn2.ipynb
-Notebooks/inspect_ifn3_4.ipynb
-Notebooks/inspect_predictors_summerlong.ipynb
+Notebooks/
 papers/
+python/fig_*
 results/logs/*
 !results/logs/v0.1/
 results/logs/v0.1/*
 !results/logs/v0.1/*_spring_summer
 results/tile_extracted_values/
 results/tile_extracted_values_v0/
-results/dataset.gpkg
+results/dataset_errors.gpkg
 results/dataset_geo.gpkg
 results/dataset_geo_v0.gpkg
 results/training_dataset.gpkg
+results/temp
+results/README_cloud
 __pycache__/
-# Private NFI labels and their NDVI, with the official plot coordinates
-data/ifn/nfi_plots.csv
-data/ifn/nfi_ndvi.csv
