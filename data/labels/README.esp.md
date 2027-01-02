@@ -105,6 +105,8 @@ La columna "class" incluye información sobre el tipo de suelo:
 
 La tabla `bare_ground_siose` contiene las ubicaciones de suelo desnudo extraídas de forma automática a partir de los productos de 2005, 2009, 2011 y 2014 (reflejados en la columna "year"). Se obtienen con el código `python/00_bare_ground.py`.
 
+La columna "point_id" identifica cada etiqueta y es la clave que la une con su reflectancia, por lo que no debe cambiar. El código no sobrescribe la tabla: una nueva versión se guarda con otro nombre.
+
 Incluye 7284 registros, divididos en dos códigos "codiige":
 
 | CODIIGE | Descripción |
