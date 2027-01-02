@@ -3,6 +3,10 @@
 The output has one row per label point, with the seasonal reflectance, the
 terrain and the lithology as predictors. Predictors without data are kept as
 NaN, because the complete rows depend on the seasons that a model uses.
+
+There are two outputs with the same rows. ``OUTPUT`` is private, because it has
+the official coordinates of the National Forest Inventory. ``PUBLIC_OUTPUT``
+has no coordinates. ``label_id`` identifies each label in both.
 """
 from pathlib import Path
 
@@ -18,6 +22,10 @@ PREDICTORS = ROOT / "data" / "predictor_variables"
 REFLECTANCE = PREDICTORS / "reflectance"
 GEOLOGY = PREDICTORS / "geologia" / "geologia.tif"
 OUTPUT = ROOT / "results" / "training_dataset.gpkg"
+PUBLIC_OUTPUT = ROOT / "results" / "training_dataset_public.csv"
+# Labels picked to balance the classes, from notebooks/balance_labels.ipynb.
+# Private: it has the official coordinates of the NFI.
+SELECTION = ROOT / "data" / "labels" / "balanced_labels.csv"
 
 # Code of "Sparse vegetation" in label_codes.csv.
 BARE_GROUND = 20
@@ -28,7 +36,14 @@ LAYERS = {
         "veg_class": BARE_GROUND,
         "veg_class_rc": BARE_GROUND,
     },
+    "bare_ground_siose": {
+        "veg_class": BARE_GROUND,
+        "veg_class_rc": BARE_GROUND,
+    },
 }
+# Layers with reflectance only for their selected labels, which are the only
+# ones kept.
+SELECTED_ONLY = ["bare_ground_siose"]
 LABEL_COLUMNS = ["source", "point_id", "year", "veg_class", "veg_class_rc"]
 # Labels of the National Forest Inventory, from
 # notebooks/select_ifn_labels.ipynb. Private: it has the official coordinates.
@@ -127,6 +142,65 @@ def add_reflectance(pts, layer):
     return pts.merge(table, on=keys, how="left", validate="one_to_one")
 
 
+def add_selection(pts, path=SELECTION):
+    """Mark the labels picked to balance the classes.
+
+    Parameters
+    ----------
+    pts : geopandas.GeoDataFrame
+        Points of all the layers.
+    path : pathlib.Path, default SELECTION
+        Table with the ``source``, ``point_id`` and ``year`` of each
+        selected label.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        ``pts`` with the boolean column ``selected``.
+
+    Raises
+    ------
+    ValueError
+        If a selected label is not in ``pts``.
+    """
+    keys = ["source", "point_id", "year"]
+    selection = pd.MultiIndex.from_frame(pd.read_csv(path, usecols=keys)[keys])
+    labels = pd.MultiIndex.from_frame(pts[keys])
+    missing = ~selection.isin(labels)
+    if missing.any():
+        raise ValueError(
+            f"{path.name}: {missing.sum()} of {len(selection)} labels don't "
+            "exist. Run balance_labels.ipynb again."
+        )
+    return pts.assign(selected=labels.isin(selection))
+
+
+def add_ids(pts):
+    """Add the identifiers of the label and of its place.
+
+    Parameters
+    ----------
+    pts : geopandas.GeoDataFrame
+        Points of all the layers, in a CRS in metres.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        ``pts`` with ``label_id``, the ``source`` and ``point_id`` of the
+        label, which doesn't change between runs, and ``location_id``, shared
+        by all the years of a place. ``location_id`` can change between runs,
+        so it is only for grouping, never for joining.
+    """
+    # Rounding to 1 m absorbs the differences left by the reprojection.
+    places = pd.MultiIndex.from_arrays(
+        [pts.geometry.x.round(), pts.geometry.y.round()]
+    )
+    label_id = pts["source"] + ":" + pts["point_id"].astype(str)
+    # Numbered by order of appearance. Sorting them by coordinates would
+    # reveal the position of the NFI plots in the public output.
+    return pts.assign(label_id=label_id, location_id=pd.factorize(places)[0])
+
+
 def coverage(dataset):
     """Count the rows with every predictor, for each layer and class.
 
@@ -160,8 +234,11 @@ if __name__ == "__main__":
         layers.append(add_reflectance(read_nfi(), NFI_SOURCE))
     else:
         print(f"No {NFI_PLOTS.name}, the NFI labels are left out")
-    dataset = pd.concat(layers, ignore_index=True)
+    dataset = add_selection(pd.concat(layers, ignore_index=True))
+    is_kept = dataset["selected"] | ~dataset["source"].isin(SELECTED_ONLY)
+    dataset = add_ids(dataset[is_kept].reset_index(drop=True))
     dataset = DEMService().extract(dataset)
     dataset = sample_raster(dataset, GEOLOGY, "ACIBASI", "acibasi")
     dataset.to_file(OUTPUT, layer="dataset")
+    dataset.drop(columns="geometry").to_csv(PUBLIC_OUTPUT, index=False)
     print(coverage(dataset).to_string())
